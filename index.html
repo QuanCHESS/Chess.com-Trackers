@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess.com ELO Tracker - Theo dõi chỉ số ELO thực</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            color: #f1f1f1;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background-color: rgba(30, 30, 46, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .subtitle {
+            color: #aaa;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+        
+        .api-section {
+            background: rgba(40, 40, 60, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .api-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .api-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+        }
+        
+        .api-btn {
+            padding: 12px 25px;
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .api-btn:hover {
+            background: linear-gradient(90deg, #009688, #7cb342);
+            transform: translateY(-3px);
+        }
+        
+        .api-status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .api-status.success {
+            background-color: rgba(76, 175, 80, 0.2);
+            border: 1px solid rgba(76, 175, 80, 0.5);
+            color: #4CAF50;
+            display: block;
+        }
+        
+        .api-status.error {
+            background-color: rgba(244, 67, 54, 0.2);
+            border: 1px solid rgba(244, 67, 54, 0.5);
+            color: #F44336;
+            display: block;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .profile-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(40, 40, 60, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .profile-img-container {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid #00b09b;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .profile-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-img-update {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            text-align: center;
+            padding: 8px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .profile-img-container:hover .profile-img-update {
+            opacity: 1;
+        }
+        
+        .username {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+        
+        .player-title {
+            display: inline-block;
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            color: #333;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .profile-info {
+            width: 100%;
+            margin-top: 15px;
+        }
+        
+        .profile-info p {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .profile-info i {
+            width: 20px;
+            margin-right: 10px;
+            color: #00b09b;
+        }
+        
+        .elo-section {
+            flex: 2;
+            min-width: 300px;
+            background: rgba(40, 40, 60, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: #00b09b;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 176, 155, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .elo-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .elo-category {
+            background: rgba(50, 50, 70, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 4px solid #00b09b;
+        }
+        
+        .elo-category:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .elo-category.rapid {
+            border-left-color: #4CAF50;
+        }
+        
+        .elo-category.blitz {
+            border-left-color: #FF9800;
+        }
+        
+        .elo-category.bullet {
+            border-left-color: #F44336;
+        }
+        
+        .elo-category.daily {
+            border-left-color: #9C27B0;
+        }
+        
+        .elo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .elo-type {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .elo-icon {
+            font-size: 1.5rem;
+        }
+        
+        .elo-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .elo-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        
+        .elo-progress {
+            margin-top: 15px;
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .elo-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 1s ease-in-out;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #009688, #7cb342);
+            transform: translateY(-3px);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+        
+        .update-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.5s, opacity 0.5s;
+            z-index: 1000;
+        }
+        
+        .update-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #00b09b;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .elo-display {
+                grid-template-columns: 1fr;
+            }
+            
+            .api-input-group {
+                flex-direction: column;
+            }
+        }
+        
+        .github-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #aaa;
+        }
+        
+        .github-link a {
+            color: #00b09b;
+            text-decoration: none;
+        }
+        
+        .github-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chess-knight"></i> Chess.com ELO Tracker <i class="fas fa-chart-line"></i></h1>
+            <p class="subtitle">Nhập tên người dùng Chess.com để xem thông tin ELO thực</p>
+        </header>
+        
+        <div class="api-section">
+            <div class="api-input-group">
+                <input type="text" id="chessUsername" class="api-input" placeholder="Nhập tên người dùng Chess.com (ví dụ: danielnaroditsky)" value="danielnaroditsky">
+                <button id="fetchDataBtn" class="api-btn">
+                    <i class="fas fa-download"></i> Lấy dữ liệu
+                </button>
+            </div>
+            <div id="apiStatus" class="api-status"></div>
+        </div>
+        
+        <div class="loading" id="loadingIndicator">
+            <div class="loading-spinner"></div>
+            <p>Đang tải dữ liệu từ Chess.com...</p>
+        </div>
+        
+        <div class="main-content" id="mainContent" style="display: none;">
+            <div class="profile-section">
+                <div class="profile-img-container">
+                    <img id="profileImg" src="" alt="Profile Image" class="profile-img">
+                    <div class="profile-img-update">Từ Chess.com</div>
+                </div>
+                
+                <h2 id="username" class="username">ChessPlayer</h2>
+                <div id="playerTitle" class="player-title">Thành viên</div>
+                
+                <div class="profile-info">
+                    <p><i class="fas fa-calendar-alt"></i> Tham gia: <span id="joinDate">Đang tải...</span></p>
+                    <p><i class="fas fa-globe"></i> Quốc gia: <span id="country">Đang tải...</span></p>
+                    <p><i class="fas fa-trophy"></i> Danh hiệu: <span id="highestTitle">Đang tải...</span></p>
+                    <p><i class="fas fa-link"></i> Hồ sơ: <a id="profileLink" href="#" target="_blank">Xem trên Chess.com</a></p>
+                </div>
+            </div>
+            
+            <div class="elo-section">
+                <h3 class="section-title"><i class="fas fa-chart-line"></i> CHỈ SỐ ELO CHESS.COM</h3>
+                
+                <div class="elo-display">
+                    <div class="elo-category rapid">
+                        <div class="elo-header">
+                            <div class="elo-type">Rapid</div>
+                            <div class="elo-icon"><i class="fas fa-clock"></i></div>
+                        </div>
+                        <div id="rapidElo" class="elo-value">-</div>
+                        <div class="elo-stats">
+                            <span id="rapidGames">Trò chơi: 0</span>
+                            <span id="rapidBest">Tốt nhất: 0</span>
+                        </div>
+                        <div class="elo-progress">
+                            <div id="rapidProgress" class="elo-progress-bar"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="elo-category blitz">
+                        <div class="elo-header">
+                            <div class="elo-type">Blitz</div>
+                            <div class="elo-icon"><i class="fas fa-bolt"></i></div>
+                        </div>
+                        <div id="blitzElo" class="elo-value">-</div>
+                        <div class="elo-stats">
+                            <span id="blitzGames">Trò chơi: 0</span>
+                            <span id="blitzBest">Tốt nhất: 0</span>
+                        </div>
+                        <div class="elo-progress">
+                            <div id="blitzProgress" class="elo-progress-bar"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="elo-category bullet">
+                        <div class="elo-header">
+                            <div class="elo-type">Bullet</div>
+                            <div class="elo-icon"><i class="fas fa-tachometer-alt"></i></div>
+                        </div>
+                        <div id="bulletElo" class="elo-value">-</div>
+                        <div class="elo-stats">
+                            <span id="bulletGames">Trò chơi: 0</span>
+                            <span id="bulletBest">Tốt nhất: 0</span>
+                        </div>
+                        <div class="elo-progress">
+                            <div id="bulletProgress" class="elo-progress-bar"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="elo-category daily">
+                        <div class="elo-header">
+                            <div class="elo-type">Daily</div>
+                            <div class="elo-icon"><i class="fas fa-calendar-day"></i></div>
+                        </div>
+                        <div id="dailyElo" class="elo-value">-</div>
+                        <div class="elo-stats">
+                            <span id="dailyGames">Trò chơi: 0</span>
+                            <span id="dailyBest">Tốt nhất: 0</span>
+                        </div>
+                        <div class="elo-progress">
+                            <div id="dailyProgress" class="elo-progress-bar"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="last-updated">
+                    <p><i class="fas fa-sync-alt"></i> Cập nhật lần cuối: <span id="lastUpdateTime">Đang tải...</span></p>
+                    <p>Dữ liệu được lấy trực tiếp từ Chess.com API</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="autoRefreshBtn" class="btn btn-primary">
+                <i class="fas fa-sync-alt"></i> Tự động cập nhật (30s)
+            </button>
+            <button id="manualRefreshBtn" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới thủ công
+            </button>
+        </div>
+        
+        <div class="github-link">
+            <p>Dự án mã nguồn mở. Dữ liệu được cung cấp bởi <a href="https://www.chess.com" target="_blank">Chess.com Public API</a></p>
+        </div>
+    </div>
+    
+    <div id="updateNotification" class="update-notification">
+        <i class="fas fa-check-circle"></i>
+        <span>Đã cập nhật thông tin thành công!</span>
+    </div>
+    
+    <script>
+        // DOM Elements
+        const chessUsernameInput = document.getElementById('chessUsername');
+        const fetchDataBtn = document.getElementById('fetchDataBtn');
+        const apiStatus = document.getElementById('apiStatus');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const mainContent = document.getElementById('mainContent');
+        
+        // Profile Elements
+        const profileImg = document.getElementById('profileImg');
+        const username = document.getElementById('username');
+        const playerTitle = document.getElementById('playerTitle');
+        const joinDate = document.getElementById('joinDate');
+        const country = document.getElementById('country');
+        const highestTitle = document.getElementById('highestTitle');
+        const profileLink = document.getElementById('profileLink');
+        
+        // ELO Elements
+        const rapidElo = document.getElementById('rapidElo');
+        const blitzElo = document.getElementById('blitzElo');
+        const bulletElo = document.getElementById('bulletElo');
+        const dailyElo = document.getElementById('dailyElo');
+        
+        // Stats Elements
+        const rapidGames = document.getElementById('rapidGames');
+        const rapidBest = document.getElementById('rapidBest');
+        const blitzGames = document.getElementById('blitzGames');
+        const blitzBest = document.getElementById('blitzBest');
+        const bulletGames = document.getElementById('bulletGames');
+        const bulletBest = document.getElementById('bulletBest');
+        const dailyGames = document.getElementById('dailyGames');
+        const dailyBest = document.getElementById('dailyBest');
+        
+        // Progress Bars
+        const rapidProgress = document.getElementById('rapidProgress');
+        const blitzProgress = document.getElementById('blitzProgress');
+        const bulletProgress = document.getElementById('bulletProgress');
+        const dailyProgress = document.getElementById('dailyProgress');
+        
+        const lastUpdateTime = document.getElementById('lastUpdateTime');
+        const updateNotification = document.getElementById('updateNotification');
+        const autoRefreshBtn = document.getElementById('autoRefreshBtn');
+        const manualRefreshBtn = document.getElementById('manualRefreshBtn');
+        
+        // Biến toàn cục
+        let currentUsername = '';
+        let autoRefreshInterval = null;
+        let isAutoRefreshActive = false;
+        let eloHistory = {};
+        
+        // Hàm hiển thị thông báo
+        function showNotification(message) {
+            const notification = updateNotification;
+            notification.querySelector('span').textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Hàm hiển thị trạng thái API
+        function showApiStatus(message, type) {
+            apiStatus.textContent = message;
+            apiStatus.className = 'api-status ' + type;
+        }
+        
+        // Hàm ẩn trạng thái API
+        function hideApiStatus() {
+            apiStatus.style.display = 'none';
+        }
+        
+        // Hàm hiển thị loading
+        function showLoading() {
+            loadingIndicator.style.display = 'block';
+            mainContent.style.display = 'none';
+        }
+        
+        // Hàm ẩn loading
+        function hideLoading() {
+            loadingIndicator.style.display = 'none';
+            mainContent.style.display = 'flex';
+        }
+        
+        // Hàm lấy dữ liệu từ Chess.com API
+        async function fetchChessData(username) {
+            if (!username) {
+                showApiStatus('Vui lòng nhập tên người dùng Chess.com', 'error');
+                return null;
+            }
+            
+            showLoading();
+            showApiStatus('Đang lấy dữ liệu từ Chess.com...', '');
+            
+            try {
+                // Lấy thông tin hồ sơ
+                const profileResponse = await fetch(`https://api.chess.com/pub/player/${username}`);
+                
+                if (!profileResponse.ok) {
+                    throw new Error('Không tìm thấy người dùng trên Chess.com');
+                }
+                
+                const profileData = await profileResponse.json();
+                
+                // Lấy thông tin thống kê
+                const statsResponse = await fetch(`https://api.chess.com/pub/player/${username}/stats`);
+                const statsData = await statsResponse.ok ? await statsResponse.json() : {};
+                
+                // Lấy ảnh đại diện
+                let avatarUrl = '';
+                try {
+                    const avatarResponse = await fetch(`https://api.chess.com/pub/player/${username}`);
+                    const avatarData = await avatarResponse.json();
+                    avatarUrl = avatarData.avatar || `https://images.chesscomfiles.com/uploads/v1/user/${username}.png`;
+                } catch (e) {
+                    avatarUrl = `https://images.chesscomfiles.com/uploads/v1/user/${username}.png`;
+                }
+                
+                return {
+                    profile: profileData,
+                    stats: statsData,
+                    avatar: avatarUrl
+                };
+                
+            } catch (error) {
+                console.error('Lỗi khi lấy dữ liệu:', error);
+                showApiStatus('Lỗi: ' + error.message, 'error');
+                hideLoading();
+                return null;
+            }
+        }
+        
+        // Hàm định dạng ngày tháng
+        function formatDate(timestamp) {
+            if (!timestamp) return 'Không rõ';
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleDateString('vi-VN');
+        }
+        
+        // Hàm cập nhật giao diện với dữ liệu mới
+        function updateUI(data) {
+            if (!data) return;
+            
+            const { profile, stats, avatar } = data;
+            
+            // Cập nhật thông tin hồ sơ
+            profileImg.src = avatar;
+            username.textContent = profile.username || 'Không rõ';
+            
+            // Xác định danh hiệu
+            let title = 'Thành viên';
+            if (profile.title) title = profile.title;
+            else if (stats.fide_rating > 2400) title = 'Đại kiện tướng';
+            else if (stats.fide_rating > 2300) title = 'Kiện tướng quốc tế';
+            
+            playerTitle.textContent = title;
+            
+            // Cập nhật thông tin khác
+            joinDate.textContent = formatDate(profile.joined);
+            country.textContent = profile.country ? profile.country.split('/').pop().toUpperCase() : 'Không rõ';
+            highestTitle.textContent = profile.title || 'Chưa có';
+            
+            // Cập nhật link hồ sơ
+            profileLink.href = profile.url || `https://www.chess.com/member/${profile.username}`;
+            
+            // Cập nhật ELO và thống kê
+            updateEloStats(stats);
+            
+            // Cập nhật thời gian
+            const now = new Date();
+            lastUpdateTime.textContent = now.toLocaleTimeString('vi-VN') + ', ' + now.toLocaleDateString('vi-VN');
+            
+            // Hiển thị nội dung chính
+            hideLoading();
+            showApiStatus('Đã tải dữ liệu thành công!', 'success');
+            showNotification('Đã cập nhật thông tin từ Chess.com');
+            
+            // Lưu lịch sử ELO
+            saveEloHistory(stats);
+            
+            // Cập nhật thanh tiến trình
+            updateProgressBars();
+        }
+        
+        // Hàm cập nhật thống kê ELO
+        function updateEloStats(stats) {
+            // Rapid
+            if (stats.chess_rapid) {
+                rapidElo.textContent = stats.chess_rapid.last?.rating || '0';
+                rapidGames.textContent = `Trò chơi: ${stats.chess_rapid.record?.win + stats.chess_rapid.record?.loss + stats.chess_rapid.record?.draw || 0}`;
+                rapidBest.textContent = `Tốt nhất: ${stats.chess_rapid.best?.rating || '0'}`;
+            } else {
+                rapidElo.textContent = '-';
+                rapidGames.textContent = 'Trò chơi: 0';
+                rapidBest.textContent = 'Tốt nhất: 0';
+            }
+            
+            // Blitz
+            if (stats.chess_blitz) {
+                blitzElo.textContent = stats.chess_blitz.last?.rating || '0';
+                blitzGames.textContent = `Trò chơi: ${stats.chess_blitz.record?.win + stats.chess_blitz.record?.loss + stats.chess_blitz.record?.draw || 0}`;
+                blitzBest.textContent = `Tốt nhất: ${stats.chess_blitz.best?.rating || '0'}`;
+            } else {
+                blitzElo.textContent = '-';
+                blitzGames.textContent = 'Trò chơi: 0';
+                blitzBest.textContent = 'Tốt nhất: 0';
+            }
+            
+            // Bullet
+            if (stats.chess_bullet) {
+                bulletElo.textContent = stats.chess_bullet.last?.rating || '0';
+                bulletGames.textContent = `Trò chơi: ${stats.chess_bullet.record?.win + stats.chess_bullet.record?.loss + stats.chess_bullet.record?.draw || 0}`;
+                bulletBest.textContent = `Tốt nhất: ${stats.chess_bullet.best?.rating || '0'}`;
+            } else {
+                bulletElo.textContent = '-';
+                bulletGames.textContent = 'Trò chơi: 0';
+                bulletBest.textContent = 'Tốt nhất: 0';
+            }
+            
+            // Daily
+            if (stats.chess_daily) {
+                dailyElo.textContent = stats.chess_daily.last?.rating || '0';
+                dailyGames.textContent = `Trò chơi: ${stats.chess_daily.record?.win + stats.chess_daily.record?.loss + stats.chess_daily.record?.draw || 0}`;
+                dailyBest.textContent = `Tốt nhất: ${stats.chess_daily.best?.rating || '0'}`;
+            } else {
+                dailyElo.textContent = '-';
+                dailyGames.textContent = 'Trò chơi: 0';
+                dailyBest.textContent = 'Tốt nhất: 0';
+            }
+        }
+        
+        // Hàm lưu lịch sử ELO
+        function saveEloHistory(stats) {
+            if (!eloHistory[currentUsername]) {
+                eloHistory[currentUsername] = {
+                    rapid: [],
+                    blitz: [],
+                    bullet: [],
+                    daily: []
+                };
+            }
+            
+            const history = eloHistory[currentUsername];
+            const now = Date.now();
+            
+            if (stats.chess_rapid?.last?.rating) {
+                history.rapid.push({
+                    rating: stats.chess_rapid.last.rating,
+                    timestamp: now
+                });
+                if (history.rapid.length > 10) history.rapid.shift();
+            }
+            
+            if (stats.chess_blitz?.last?.rating) {
+                history.blitz.push({
+                    rating: stats.chess_blitz.last.rating,
+                    timestamp: now
+                });
+                if (history.blitz.length > 10) history.blitz.shift();
+            }
+            
+            if (stats.chess_bullet?.last?.rating) {
+                history.bullet.push({
+                    rating: stats.chess_bullet.last.rating,
+                    timestamp: now
+                });
+                if (history.bullet.length > 10) history.bullet.shift();
+            }
+            
+            if (stats.chess_daily?.last?.rating) {
+                history.daily.push({
+                    rating: stats.chess_daily.last.rating,
+                    timestamp: now
+                });
+                if (history.daily.length > 10) history.daily.shift();
+            }
+            
+            // Lưu vào localStorage
+            localStorage.setItem('chessEloHistory', JSON.stringify(eloHistory));
+        }
+        
+        // Hàm cập nhật thanh tiến trình
+        function updateProgressBars() {
+            const maxElo = 3000;
+            
+            // Rapid
+            const rapidRating = parseInt(rapidElo.textContent) || 0;
+            rapidProgress.style.width = `${(rapidRating / maxElo) * 100}%`;
+            
+            // Blitz
+            const blitzRating = parseInt(blitzElo.textContent) || 0;
+            blitzProgress.style.width = `${(blitzRating / maxElo) * 100}%`;
+            
+            // Bullet
+            const bulletRating = parseInt(bulletElo.textContent) || 0;
+            bulletProgress.style.width = `${(bulletRating / maxElo) * 100}%`;
+            
+            // Daily
+            const dailyRating = parseInt(dailyElo.textContent) || 0;
+            dailyProgress.style.width = `${(dailyRating / maxElo) * 100}%`;
+        }
+        
+        // Hàm tải dữ liệu và cập nhật UI
+        async function loadChessData() {
+            const username = chessUsernameInput.value.trim();
+            if (!username) {
+                showApiStatus('Vui lòng nhập tên người dùng', 'error');
+                return;
+            }
+            
+            currentUsername = username;
+            const data = await fetchChessData(username);
+            
+            if (data) {
+                updateUI(data);
+            }
+        }
+        
+        // Hàm bật/tắt tự động cập nhật
+        function toggleAutoRefresh() {
+            if (isAutoRefreshActive) {
+                // Tắt tự động cập nhật
+                clearInterval(autoRefreshInterval);
+                autoRefreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Bật tự động cập nhật (30s)';
+                isAutoRefreshActive = false;
+                showNotification('Đã tắt chế độ tự động cập nhật');
+            } else {
+                // Bật tự động cập nhật
+                if (!currentUsername) {
+                    showApiStatus('Vui lòng nhập tên người dùng trước', 'error');
+                    return;
+                }
+                
+                autoRefreshInterval = setInterval(async () => {
+                    const data = await fetchChessData(currentUsername);
+                    if (data) {
+                        updateUI(data);
+                    }
+                }, 30000); // 30 giây
+                
+                autoRefreshBtn.innerHTML = '<i class="fas fa-stop-circle"></i> Tắt tự động cập nhật';
+                isAutoRefreshActive = true;
+                showNotification('Đã bật chế độ tự động cập nhật mỗi 30 giây');
+            }
+        }
+        
+        // Hàm khởi tạo
+        function init() {
+            // Tải lịch sử từ localStorage
+            const savedHistory = localStorage.getItem('chessEloHistory');
+            if (savedHistory) {
+                eloHistory = JSON.parse(savedHistory);
+            }
+            
+            // Thử tải dữ liệu mặc định
+            loadChessData();
+        }
+        
+        // Event Listeners
+        fetchDataBtn.addEventListener('click', loadChessData);
+        
+        chessUsernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loadChessData();
+            }
+        });
+        
+        autoRefreshBtn.addEventListener('click', toggleAutoRefresh);
+        
+        manualRefreshBtn.addEventListener('click', () => {
+            if (!currentUsername) {
+                showApiStatus('Vui lòng nhập tên người dùng trước', 'error');
+                return;
+            }
+            loadChessData();
+        });
+        
+        // Khởi tạo ứng dụng
+        init();
+        
+        console.log("Chess.com ELO Tracker đã sẵn sàng!");
+        console.log("Nhập tên người dùng Chess.com để xem thông tin thực!");
+        console.log("Ví dụ: hikaru, danielnaroditsky, magnuscarlsen");
+    </script>
+</body>
+</html>
